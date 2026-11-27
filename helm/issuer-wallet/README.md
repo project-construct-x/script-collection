@@ -168,9 +168,9 @@ Global values are shared with other charts when this chart is used as a dependen
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `wallet.image.repositoryVaultWallet` | string | `ghcr.io/project-construct-x/wallet`             | `vaultInit.mode` = `hashicorp-dev` / `hashicorp-persistent`.                                                |
-| `wallet.image.tagVaultWallet` | string | `0.18.0-2@sha256:9dfb9808e4cadd43fcfae13e8c6f745cff2f2fce8728e31db3ff9fcf768526eb` | # Overrides the image tag for `vaultInit.mode=hashicorp-dev` and `hashicorp-persistent` whose default is the chart appVersion. |
+| `wallet.image.tagVaultWallet` | string | `0.18.2-1@sha256:cc1c34c3ad60ac11cc44fdc01935ac87ff709192abcdefacc096ca33f5d7f594` | # Overrides the image tag for `vaultInit.mode=hashicorp-dev` and `hashicorp-persistent` whose default is the chart appVersion. |
 | `wallet.image.repositoryPsqlWallet`  | string | `ghcr.io/project-construct-x/wallet-sql-vault`   | Container image used when `vaultInit.mode` = `postgres` . |
-| `wallet.image.tagPsqlWallet` | string | `0.18.0-2@sha256:ad854483ec17f8aa73cd59225baa85965c5f935c418899c1894adc0def8e35d4` | Overrides the image tag for `vaultInit.mode=postgres` whose default is the chart appVersion. |
+| `wallet.image.tagPsqlWallet` | string | `0.18.2-1@sha256:325358dd942386274c1c4567bb99a9ce2e6ead1bac7812b62e821a34b7e292e8` | Overrides the image tag for `vaultInit.mode=postgres` whose default is the chart appVersion. |
 | `wallet.image.pullPolicy` | string | `IfNotPresent` | Kubernetes image pull policy. |
 | `wallet.initContainers` | list | `[]` | Additional init containers run before the wallet starts. |
 | `wallet.podLabels` | object | `{}` | Extra labels applied to the wallet pod. |
