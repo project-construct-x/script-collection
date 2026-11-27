@@ -50,7 +50,7 @@ wallet:
     # This sets the pull policy for images.
     pullPolicy: IfNotPresent
     # Overrides the image tag whose default is the chart appVersion.
-    tag: "0.18.0-2@sha256:9dfb9808e4cadd43fcfae13e8c6f745cff2f2fce8728e31db3ff9fcf768526eb"
+    tag: "0.18.2-1@sha256:cc1c34c3ad60ac11cc44fdc01935ac87ff709192abcdefacc096ca33f5d7f594"
   initContainers: []
   # This is for setting Kubernetes Labels to a Pod.
   # For more information checkout: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/
