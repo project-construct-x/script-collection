@@ -123,7 +123,7 @@ controlplane:
     # -- [Kubernetes image pull policy](https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy) to use
     pullPolicy: IfNotPresent
     # -- Overrides the image tag whose default is the chart appVersion
-    tag: "0.17.0-1@sha256:ac52e5c9522296ad2da888b2e1a6505fcc7545bd3e3d73d4879831e43d8a7206"
+    tag: "0.18.2-1@sha256:43b8c5fe1268f241721c6f45bb2ae0c0721f741bc79dd1556a68b32d2b9e4493"
   # -- Configure ghcr credentials to pull the control plane image
   imagePullSecrets:
     - name: ghcr-creds
@@ -385,7 +385,7 @@ dataplane:
     # -- [Kubernetes image pull policy](https://kubernetes.io/docs/concepts/containers/images/#image-pull-policy) to use
     pullPolicy: IfNotPresent
     # -- Overrides the image tag whose default is the chart appVersion
-    tag: "0.17.0-1@sha256:7d26565bde05e2175788e157adb7dc41bca01b28a65120c4a0c51ed3eb8892b3"
+    tag: "0.18.2-1@sha256:f7fa35369ec726658e274a30f6e68697ab92707d1fa8fcf39714a9d6cf07a47b"
   # -- Configure ghcr credentials to pull the control plane image
   imagePullSecrets:
     - name: ghcr-creds
