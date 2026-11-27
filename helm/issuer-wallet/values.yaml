@@ -51,11 +51,11 @@ wallet:
     # Image for vaultInit.mode=hashicorp-dev | hashicorp-persistent
     repositoryVaultWallet: "ghcr.io/project-construct-x/wallet"
     # Overrides the image tag for vaultInit.mode=hashicorp-dev whose default is the chart appVersion.
-    tagVaultWallet: "0.18.0-2@sha256:9dfb9808e4cadd43fcfae13e8c6f745cff2f2fce8728e31db3ff9fcf768526eb"
+    tagVaultWallet: "0.18.2-1@sha256:cc1c34c3ad60ac11cc44fdc01935ac87ff709192abcdefacc096ca33f5d7f594"
     # Image for vaultInit.mode=postgres
     repositoryPsqlWallet: "ghcr.io/project-construct-x/wallet-sql-vault"
     # Overrides the image tag for vaultInit.mode=postgres whose default is the chart appVersion.
-    tagPsqlWallet: "0.18.0-2@sha256:ad854483ec17f8aa73cd59225baa85965c5f935c418899c1894adc0def8e35d4"
+    tagPsqlWallet: "0.18.2-1@sha256:325358dd942386274c1c4567bb99a9ce2e6ead1bac7812b62e821a34b7e292e8"
     # This sets the pull policy for images.
     pullPolicy: IfNotPresent
 
