@@ -198,6 +198,7 @@ Global values are shared with other charts when this chart is used as a dependen
 | `controlplane.debug.suspendOnStart` | bool | `false` | If `true`, the JVM waits until a debugger connects. |
 | `controlplane.logs.level` | string | `DEBUG` | Log granularity of the default Console Monitor. |
 | `controlplane.policy.validation.enabled` | bool | `true` | Enable policy engine validation. |
+| `controlplane.catalog.cacheExecution.enabled` | bool | `false` | Enable catalog cache execution. |
 | `controlplane.podLabels` | object | `{}` | Additional labels for the pod. |
 | `controlplane.podAnnotations` | object | `{}` | Additional annotations for the pod. |
 | `controlplane.podSecurityContext.seccompProfile.type` | string | `RuntimeDefault` | Restricts the container's syscalls with seccomp. |
