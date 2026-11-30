@@ -130,3 +130,8 @@ data:
   # POLICY ENGINE #
   #################
   EDC_POLICY_VALIDATION_ENABLED: {{ .Values.controlplane.policy.validation.enabled | quote }}
+
+  ###########
+  # Catalog #
+  ###########
+  EDC.CATALOG.CACHE.EXECUTION.ENABLED: {{ .Values.controlplane.catalog.cacheExecution.enabled | quote }}
