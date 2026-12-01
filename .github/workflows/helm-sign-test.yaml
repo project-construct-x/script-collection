@@ -28,6 +28,20 @@ jobs:
       - name: 1 - Login GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
 
+      - name: 1b - Add Helm Dependencies
+        run: |
+          set -euo pipefail
+          for chart in helm/*/Chart.yaml; do
+            yq '.dependencies[].repository // ""' "$chart"
+          done \
+          | grep -E '^https?://' | sort -u \
+          | while read -r url; do
+              name=$(echo "$url" | sed -E 's#^https?://##; s#[^a-zA-Z0-9]+#-#g; s#-+$##')
+              echo "helm repo add $name $url"
+              helm repo add "$name" "$url"
+            done
+          helm repo update
+
       - name: 2 - Package
         id: pkg
         run: |
