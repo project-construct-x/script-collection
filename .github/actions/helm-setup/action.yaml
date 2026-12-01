@@ -1,0 +1,43 @@
+name: Helm setup
+description: Installs Helm, adds HTTP(S) dependency repositories and optionally builds chart dependencies
+
+inputs:
+  helm-version:
+    description: Helm version to install
+    default: v3.16.4
+  charts:
+    description: Space-separated chart directories (default all charts in helm/)
+    default: ''
+  build-dependencies:
+    description: Run 'helm dependency build' for the selected charts
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5
+      with:
+        version: ${{ inputs.helm-version }}
+
+    # Add every repository referenced in Chart.yaml dependencies
+    - name: Add dependency repositories
+      shell: bash
+      env:
+        CHARTS: ${{ inputs.charts }}
+      run: |
+        [ -n "$CHARTS" ] || CHARTS=$(ls -d helm/*/)
+        for dir in $CHARTS; do yq '.dependencies[].repository // ""' "$dir/Chart.yaml"; done \
+          | { grep -E '^https?://' || true; } | sort -u \
+          | while read -r url; do
+              helm repo add "$(echo "$url" | sed -E 's#^https?://##; s#[^a-zA-Z0-9]+#-#g')" "$url" --force-update
+            done
+
+    # Download chart dependencies into <chart>/charts/
+    - name: Build dependencies
+      if: inputs.build-dependencies == 'true'
+      shell: bash
+      env:
+        CHARTS: ${{ inputs.charts }}
+      run: |
+        [ -n "$CHARTS" ] || CHARTS=$(ls -d helm/*/)
+        for dir in $CHARTS; do helm dependency build "$dir"; done
