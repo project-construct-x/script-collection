@@ -1,6 +1,6 @@
 # Manually triggered release workflow for Helm charts
 # Packages the selected charts from the main branch, pushes them to GHCR and signs them with Cosign (keyless).
-name: TEST - Helm Release
+name: Helm Release
 
 on:
   workflow_dispatch:
@@ -14,15 +14,12 @@ on:
         description: Dry run
         type: boolean
         default: true
-  push:
-    branches: [test/helm-signing-workflow]
 
 permissions:
   contents: read
 
 env:
-  # REGISTRY: ghcr.io/project-construct-x/charts
-  REGISTRY: ghcr.io/project-construct-x/dev/charts/workflow-test
+  REGISTRY: ghcr.io/project-construct-x/charts
 
 jobs:
   prepare:
@@ -31,18 +28,17 @@ jobs:
       charts: ${{ steps.list.outputs.charts }}
     steps:
       # Abort if the workflow was started from any branch other than main
-      # - name: Restrict to main branch
-      #   if: github.ref != 'refs/heads/main'
-      #   run: echo "::error::Releases are only allowed from main" && exit 1
+      - name: Restrict to main branch
+        if: github.ref != 'refs/heads/main'
+        run: echo "::error::Releases are only allowed from main" && exit 1
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # Build JSON array of chart directory names, needed for parallel release job
       - name: Determine chart directories
         id: list
         env:
-          # CHART: ${{ inputs.chart || 'all' }}
-          CHART: wallet
+          CHART: ${{ inputs.chart || 'all' }}
         run: |
           if [ "$CHART" = all ]; then
             charts=$(find helm -mindepth 2 -maxdepth 2 -name Chart.yaml -printf '%h\n' \
@@ -67,13 +63,14 @@ jobs:
     env:
       CHART_DIR: helm/${{ matrix.chart }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - uses: azure/setup-helm@v5
+      - uses: ./.github/actions/helm-setup
         with:
-          version: v3.16.4
+          charts: helm/${{ matrix.chart }}
+          build-dependencies: 'true'
 
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
 
       # Login Helm and Cosign into GHCR (they use separate credential stores)
       - name: Login to GHCR
@@ -99,12 +96,7 @@ jobs:
       # Add dependency repositories, build and package
       - name: Package chart
         if: steps.meta.outputs.exists == 'false'
-        run: |
-          for url in $(yq '.dependencies[].repository // ""' "$CHART_DIR/Chart.yaml" | grep -E '^https?://' || true); do
-            helm repo add "$(echo "$url" | sed -E 's#^https?://##; s#[^a-zA-Z0-9]+#-#g')" "$url" --force-update
-          done
-          helm dependency build "$CHART_DIR"
-          helm package "$CHART_DIR" -d dist
+        run: helm package "$CHART_DIR" -d dist
 
       # Push to GHCR and capture the digest of the pushed chart
       - name: Push chart
