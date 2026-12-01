@@ -12,6 +12,14 @@ inputs:
     description: Run 'helm dependency build' for the selected charts
     default: 'false'
 
+outputs:
+  charts:
+    description: Space-separated list of valid chart directories (containing a Chart.yaml)
+    value: ${{ steps.list.outputs.charts }}
+  charts-json:
+    description: Same list as JSON array (e.g. for a job matrix)
+    value: ${{ steps.list.outputs.charts-json }}
+
 runs:
   using: composite
   steps:
@@ -19,13 +27,33 @@ runs:
       with:
         version: ${{ inputs.helm-version }}
 
-    # Add every repository referenced in Chart.yaml dependencies
-    - name: Add dependency repositories
+    # Keep only directories that contain a Chart.yaml (ignores empty or non-Helm folders)
+    - name: Determine chart directories
+      id: list
       shell: bash
       env:
         CHARTS: ${{ inputs.charts }}
       run: |
-        [ -n "$CHARTS" ] || CHARTS=$(ls -d helm/*/)
+        [ -n "$CHARTS" ] || CHARTS=$(find helm -mindepth 2 -maxdepth 2 -name Chart.yaml -printf '%h\n' | sort)
+        valid=""
+        for dir in $CHARTS; do
+          dir=${dir%/}
+          if [ -f "$dir/Chart.yaml" ]; then
+            valid="$valid $dir"
+          else
+            echo "::notice::Skipping $dir (no Chart.yaml)"
+          fi
+        done
+        echo "charts=${valid# }" >> "$GITHUB_OUTPUT"
+        echo "charts-json=$(printf '%s\n' $valid | jq -R . | jq -sc 'map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+        echo "Charts: ${valid# }"
+
+    # Add every repository referenced in Chart.yaml dependencies
+    - name: Add dependency repositories
+      shell: bash
+      env:
+        CHARTS: ${{ steps.list.outputs.charts }}
+      run: |
         for dir in $CHARTS; do yq '.dependencies[].repository // ""' "$dir/Chart.yaml"; done \
           | { grep -E '^https?://' || true; } | sort -u \
           | while read -r url; do
@@ -37,7 +65,5 @@ runs:
       if: inputs.build-dependencies == 'true'
       shell: bash
       env:
-        CHARTS: ${{ inputs.charts }}
-      run: |
-        [ -n "$CHARTS" ] || CHARTS=$(ls -d helm/*/)
-        for dir in $CHARTS; do helm dependency build "$dir"; done
+        CHARTS: ${{ steps.list.outputs.charts }}
+      run: for dir in $CHARTS; do helm dependency build "$dir"; done

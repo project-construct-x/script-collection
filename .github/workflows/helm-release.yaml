@@ -34,19 +34,17 @@ jobs:
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      # Build JSON array of chart directory names, needed for parallel release job
+      # Determine valid chart directories ("all" = every folder in helm/ with a Chart.yaml)
       - name: Determine chart directories
-        id: list
-        env:
-          CHART: ${{ inputs.chart || 'all' }}
-        run: |
-          if [ "$CHART" = all ]; then
-            charts=$(find helm -mindepth 2 -maxdepth 2 -name Chart.yaml -printf '%h\n' \
-                     | xargs -n1 basename | sort | jq -R . | jq -sc .)
-          else
-            charts=$(jq -nc --arg c "$CHART" '[$c]')
-          fi
-          echo "charts=$charts" >> "$GITHUB_OUTPUT"
+        id: setup
+        uses: ./.github/actions/helm-setup
+        with:
+          charts: ${{ (inputs.chart && inputs.chart != 'all') && format('helm/{0}', inputs.chart) || '' }}
+
+      # Fail early with a clear message instead of an empty matrix
+      - name: Check chart selection
+        if: steps.setup.outputs.charts-json == '[]'
+        run: echo "::error::No valid Helm chart found for selection '${{ inputs.chart }}'" && exit 1
 
   release:
     needs: prepare
@@ -61,13 +59,14 @@ jobs:
       packages: write                # push package to GHCR
       id-token: write                # OIDC token for Cosign keyless signing
     env:
-      CHART_DIR: helm/${{ matrix.chart }}
+      CHART_DIR: ${{ matrix.chart }}
+
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - uses: ./.github/actions/helm-setup
         with:
-          charts: helm/${{ matrix.chart }}
+          charts: ${{ matrix.chart }}
           build-dependencies: 'true'
 
       - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
