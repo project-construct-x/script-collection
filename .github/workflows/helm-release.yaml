@@ -1,0 +1,128 @@
+# Manually triggered release workflow for Helm charts
+# Packages the selected charts from the main branch, pushes them to GHCR and signs them with Cosign (keyless).
+name: TEST - Helm Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      chart:
+        description: Chart to release
+        type: choice
+        options: [all, constructx-connector, issuer-wallet, single-node, wallet]
+        default: all
+      dry_run:
+        description: Dry run
+        type: boolean
+        default: true
+  push:
+    branches: [test/helm-signing-workflow]
+
+permissions:
+  contents: read
+
+env:
+  # REGISTRY: ghcr.io/project-construct-x/charts
+  REGISTRY: ghcr.io/project-construct-x/dev/charts/workflow-test
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      charts: ${{ steps.list.outputs.charts }}
+    steps:
+      # Abort if the workflow was started from any branch other than main
+      # - name: Restrict to main branch
+      #   if: github.ref != 'refs/heads/main'
+      #   run: echo "::error::Releases are only allowed from main" && exit 1
+
+      - uses: actions/checkout@v4
+
+      # Build JSON array of chart directory names, needed for parallel release job
+      - name: Determine chart directories
+        id: list
+        env:
+          CHART: ${{ inputs.chart }}
+        run: |
+          if [ "$CHART" = all ]; then
+            charts=$(find helm -mindepth 2 -maxdepth 2 -name Chart.yaml -printf '%h\n' \
+                     | xargs -n1 basename | sort | jq -R . | jq -sc .)
+          else
+            charts=$(jq -nc --arg c "$CHART" '[$c]')
+          fi
+          echo "charts=$charts" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: helm-release
+    strategy:
+      fail-fast: false               # a failing chart does not cancel the others
+      matrix:
+        chart: ${{ fromJSON(needs.prepare.outputs.charts) }}
+    permissions:
+      contents: read
+      packages: write                # push package to GHCR
+      id-token: write                # OIDC token for Cosign keyless signing
+    env:
+      CHART_DIR: helm/${{ matrix.chart }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - uses: sigstore/cosign-installer@v3
+
+      # Login Helm and Cosign into GHCR (they use separate credential stores)
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # Read name and version from Chart.yaml and check whether this version already exists in GHCR
+      - name: Read metadata and check version
+        id: meta
+        run: |
+          NAME=$(yq .name "$CHART_DIR/Chart.yaml")
+          VERSION=$(yq .version "$CHART_DIR/Chart.yaml")
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if helm show chart "oci://$REGISTRY/$NAME" --version "$VERSION" >/dev/null 2>&1; then
+            echo "::warning::$NAME:$VERSION already exists - skipped. Bump the version in Chart.yaml."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Add dependency repositories, build and package
+      - name: Package chart
+        if: steps.meta.outputs.exists == 'false'
+        run: |
+          for url in $(yq '.dependencies[].repository // ""' "$CHART_DIR/Chart.yaml" | grep -E '^https?://' || true); do
+            helm repo add "$(echo "$url" | sed -E 's#^https?://##; s#[^a-zA-Z0-9]+#-#g')" "$url" --force-update
+          done
+          helm dependency build "$CHART_DIR"
+          helm package "$CHART_DIR" -d dist
+
+      # Push to GHCR and capture the digest of the pushed chart
+      - name: Push chart
+        id: push
+        if: steps.meta.outputs.exists == 'false' && !inputs.dry_run
+        run: |
+          set -o pipefail
+          DIGEST=$(helm push "dist/${{ steps.meta.outputs.name }}-${{ steps.meta.outputs.version }}.tgz" "oci://$REGISTRY" 2>&1 \
+                   | tee /dev/stderr | awk '/Digest:/ {print $2}')
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      # Sign the digest and verify the signature against the identity of this workflow
+      - name: Sign and verify
+        if: steps.push.outcome == 'success'
+        env:
+          REF: ${{ env.REGISTRY }}/${{ steps.meta.outputs.name }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign verify "$REF" \
+            --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          echo "${{ steps.meta.outputs.name }}:${{ steps.meta.outputs.version }} released and signed (\`${{ steps.push.outputs.digest }}\`)" >> "$GITHUB_STEP_SUMMARY"
