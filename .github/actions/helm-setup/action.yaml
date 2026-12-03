@@ -11,6 +11,9 @@ inputs:
   build-dependencies:
     description: Run 'helm dependency build' for the selected charts
     default: 'false'
+  prepare-ct-values:
+    description: Copy values-*-example.yaml to <chart>/ci/<name>-values.yaml (read by ct lint)
+    default: 'false'
 
 outputs:
   charts:
@@ -19,6 +22,9 @@ outputs:
   charts-json:
     description: Same list as JSON array (e.g. for a job matrix)
     value: ${{ steps.list.outputs.charts-json }}
+  yamllint-config:
+    description: Path to the shared yamllint config (used by yamllint and ct lint)
+    value: ${{ steps.yamllint.outputs.config }}
 
 runs:
   using: composite
@@ -48,6 +54,24 @@ runs:
         echo "charts-json=$(printf '%s\n' $valid | jq -R . | jq -sc 'map(select(length > 0))')" >> "$GITHUB_OUTPUT"
         echo "Charts: ${valid# }"
 
+    # Shared yamllint config for yamllint and ct lint (no config file needed in the repo)
+    - name: Write yamllint config
+      id: yamllint
+      shell: bash
+      run: |
+        cfg="$RUNNER_TEMP/yamllint.yaml"
+        cat > "$cfg" <<'EOF'
+        extends: relaxed
+        ignore: |
+          helm/*/templates/
+          helm/*/charts/
+        rules:
+          line-length:
+            max: 250
+            level: warning
+        EOF
+        echo "config=$cfg" >> "$GITHUB_OUTPUT"
+
     # Add every repository referenced in Chart.yaml dependencies
     - name: Add dependency repositories
       shell: bash
@@ -67,3 +91,19 @@ runs:
       env:
         CHARTS: ${{ steps.list.outputs.charts }}
       run: for dir in $CHARTS; do helm dependency build "$dir"; done
+
+    # ct only reads ci/*-values.yaml: copies the example values to /ci in runner
+    - name: Prepare ct values
+      if: inputs.prepare-ct-values == 'true'
+      shell: bash
+      env:
+        CHARTS: ${{ steps.list.outputs.charts }}
+      run: |
+        for dir in $CHARTS; do
+          for f in $(find "$dir" -maxdepth 1 -name 'values-*-example.yaml' | sort); do
+            n=$(basename "$f" .yaml); n=${n#values-}; n=${n%-example}
+            mkdir -p "$dir/ci"
+            cp "$f" "$dir/ci/$n-values.yaml"
+            echo "$f -> $dir/ci/$n-values.yaml"
+          done
+        done

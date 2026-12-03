@@ -1,9 +1,9 @@
-# Fast checks for every push that changes Helm charts (feature branches only).
+# Fast checks for every push that changes Helm charts.
 name: Helm Checks
 
 on:
   push:
-    branches-ignore: [main]            # main is already covered by the PR checks before merge
+    branches-ignore: [main]
     paths:
       - 'helm/**'
       - '.github/workflows/helm-checks.yaml'
@@ -13,14 +13,17 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true             # cancel outdated runs on rapid follow-up pushes
+  cancel-in-progress: true
 
 jobs:
-  # Lints and validates all charts in helm/:
-  # YAML style (yamllint), chart structure (helm lint), Kubernetes schemas (kubeconform)
-  # and security/best-practice misconfigurations (Trivy) on the rendered manifests.
+  # Lints and validates all charts in helm/: YAML style (yamllint), chart structure (helm lint)
+  # and Kubernetes schemas (kubeconform). helm lint and rendering run once per values-*-example.yaml,
+  # or with the chart defaults if a chart has no example values.
   checks:
     runs-on: ubuntu-latest
+    env:
+      KUBECONFORM_VERSION: v0.8.0
+      KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
@@ -29,45 +32,59 @@ jobs:
         with:
           build-dependencies: 'true'
 
-      - name: Install kubeconform
-        env:
-          KUBECONFORM_VERSION: v0.8.0
-          KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+      - name: yamllint
+        run: |
+          pip install --quiet yamllint==1.37.1
+          yamllint -c "${{ steps.setup.outputs.yamllint-config }}" helm/
+
+      # helm lint once per example values file
+      - name: helm lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          rc=0
+          for dir in ${{ steps.setup.outputs.charts }}; do
+            files=$(find "$dir" -maxdepth 1 -name 'values-*-example.yaml' | sort)
+            if [ -z "$files" ]; then
+              echo "::group::$dir (chart defaults)"
+              helm lint "$dir" || rc=1
+              echo "::endgroup::"
+            fi
+            for f in $files; do
+              echo "::group::$dir ($(basename "$f"))"
+              helm lint "$dir" -f "$f" || rc=1
+              echo "::endgroup::"
+            done
+          done
+          exit $rc
+
+      # Render every chart once per example values file into rendered/<chart>-<name>.yaml
+      - name: Render manifests
+        id: render
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          mkdir -p rendered
+          rc=0
+          for dir in ${{ steps.setup.outputs.charts }}; do
+            name=$(basename "$dir")
+            files=$(find "$dir" -maxdepth 1 -name 'values-*-example.yaml' | sort)
+            if [ -z "$files" ]; then
+              helm template ci "$dir" > "rendered/$name.yaml" || rc=1
+            fi
+            for f in $files; do
+              n=$(basename "$f" .yaml); n=${n#values-}; n=${n%-example}
+              helm template ci "$dir" -f "$f" > "rendered/$name-$n.yaml" || rc=1
+            done
+          done
+          exit $rc
+
+      # Install kubeconform and validate all rendered manifests
+      - name: kubeconform
+        if: ${{ !cancelled() && steps.render.outcome != 'skipped' }}
         run: |
           curl -sSLo kubeconform.tar.gz \
             "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
           echo "${KUBECONFORM_SHA256}  kubeconform.tar.gz" | sha256sum -c -
           tar xzf kubeconform.tar.gz kubeconform
-
-      # Chart.yaml and values files only - templates contain Go templating and are not valid YAML
-      - name: yamllint
-        run: |
-          pip install --quiet yamllint==1.37.1
-          yamllint -d '{extends: relaxed, ignore: ["helm/*/templates/", "helm/*/charts/"]}' helm/
-
-      # Lint all charts, report every failing chart instead of stopping at the first one
-      - name: helm lint
-        run: |
-          rc=0
-          for dir in ${{ steps.setup.outputs.charts }}; do helm lint "$dir" || rc=1; done
-          exit $rc
-
-      # Render every chart to plain manifests (optional CI values: <chart>/ci/ci-values.yaml)
-      - name: Render manifests
-        id: render
-        run: |
-          mkdir -p rendered
-          rc=0
-          for dir in ${{ steps.setup.outputs.charts }}; do
-            values=(); [ -f "$dir/ci/ci-values.yaml" ] && values=(-f "$dir/ci/ci-values.yaml")
-            helm template ci "$dir" "${values[@]}" > "rendered/$(basename "$dir").yaml" || rc=1
-          done
-          exit $rc
-
-      # Validate rendered manifests against Kubernetes and CRD schemas
-      - name: kubeconform
-        if: ${{ !cancelled() && steps.render.outcome == 'success' }}
-        run: |
           ./kubeconform -strict -summary -ignore-missing-schemas \
             -schema-location default \
             -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
