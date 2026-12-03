@@ -7,12 +7,6 @@ on:
       - 'helm/**'
       - '.github/workflows/helm-pr-checks.yaml'
       - '.github/actions/helm-setup/**'
-  push:
-    branches-ignore: [main]
-    paths:
-      - 'helm/**'
-      - '.github/workflows/helm-pr-checks.yaml'
-      - '.github/actions/helm-setup/**'
 
 permissions:
   contents: read
