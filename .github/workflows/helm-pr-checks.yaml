@@ -11,13 +11,14 @@ on:
     branches-ignore: [main]
     paths:
       - 'helm/**'
-      - '.github/workflows/helm-checks.yaml'
+      - '.github/workflows/helm-pr-checks.yaml'
+      - '.github/actions/helm-setup/**'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,7 +27,7 @@ jobs:
   ct-lint:
     runs-on: ubuntu-latest
     env:
-      BASE: ${{ github.base_ref }}
+      BASE: ${{ github.base_ref || github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -38,7 +39,7 @@ jobs:
         with:
           prepare-ct-values: 'true'
 
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6    # required by ct (yamllint, yamale)
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.x'
 
@@ -47,7 +48,10 @@ jobs:
       # List charts that differ from the target branch
       - name: Detect changed charts
         id: changed
-        run: echo "charts=$(ct list-changed --chart-dirs helm --target-branch "$BASE" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+        run: |
+          changed=$(ct list-changed --chart-dirs helm --target-branch "$BASE") || exit 1
+          echo "charts=$(echo $changed)" >> "$GITHUB_OUTPUT"
+          echo "Changed charts: ${changed:-none}"
 
       # Full ct lint with the shared yamllint config, but without the hard version-increment check
       - name: ct lint
