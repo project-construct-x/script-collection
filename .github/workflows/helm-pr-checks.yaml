@@ -1,0 +1,78 @@
+# Checks for pull requests that change Helm charts.
+name: Helm PR Checks
+
+on:
+  pull_request:
+    paths:
+      - 'helm/**'
+      - '.github/workflows/helm-pr-checks.yaml'
+      - '.github/actions/helm-setup/**'
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'helm/**'
+      - '.github/workflows/helm-checks.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs chart-testing (ct lint) on all charts changed in the PR, once per values-*-example.yaml.
+  # A missing version bump only produces a warning, because releases are triggered manually.
+  ct-lint:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0                 # ct needs the git history to detect changed charts
+
+      # Helm, dependency repos, shared yamllint config and example values copied to ci/ for ct
+      - uses: ./.github/actions/helm-setup
+        id: setup
+        with:
+          prepare-ct-values: 'true'
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6    # required by ct (yamllint, yamale)
+        with:
+          python-version: '3.x'
+
+      - uses: helm/chart-testing-action@6ec842c01de15ebb84c8627d2744a0c2f2755c9f # v2
+
+      # List charts that differ from the target branch
+      - name: Detect changed charts
+        id: changed
+        run: echo "charts=$(ct list-changed --chart-dirs helm --target-branch "$BASE" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+
+      # Full ct lint with the shared yamllint config, but without the hard version-increment check
+      - name: ct lint
+        if: steps.changed.outputs.charts != ''
+        run: |
+          ct lint --chart-dirs helm --target-branch "$BASE" \
+            --lint-conf "${{ steps.setup.outputs.yamllint-config }}" \
+            --check-version-increment=false --validate-maintainers=false
+
+      # Compare versions with the target branch and only warn if a chart was not bumped
+      - name: Check version bump (warning only)
+        if: steps.changed.outputs.charts != ''
+        run: |
+          for dir in ${{ steps.changed.outputs.charts }}; do
+            new=$(yq .version "$dir/Chart.yaml")
+            if git cat-file -e "origin/$BASE:$dir/Chart.yaml" 2>/dev/null; then
+              old=$(git show "origin/$BASE:$dir/Chart.yaml" | yq .version)
+            else
+              old=""
+            fi
+            if [ -z "$old" ]; then
+              echo "::notice file=$dir/Chart.yaml::New chart $dir ($new)"
+            elif [ "$old" = "$new" ]; then
+              echo "::warning file=$dir/Chart.yaml::Version of $dir not bumped ($new) - it cannot be released until the version is increased."
+            else
+              echo "$dir: $old -> $new"
+            fi
+          done
