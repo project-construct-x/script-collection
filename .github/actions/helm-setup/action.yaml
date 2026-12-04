@@ -1,0 +1,109 @@
+name: Helm setup
+description: Installs Helm, adds HTTP(S) dependency repositories and optionally builds chart dependencies
+
+inputs:
+  helm-version:
+    description: Helm version to install
+    default: v3.16.4
+  charts:
+    description: Space-separated chart directories (default all charts in helm/)
+    default: ''
+  build-dependencies:
+    description: Run 'helm dependency build' for the selected charts
+    default: 'false'
+  prepare-ct-values:
+    description: Copy values-*-example.yaml to <chart>/ci/<name>-values.yaml (read by ct lint)
+    default: 'false'
+
+outputs:
+  charts:
+    description: Space-separated list of valid chart directories (containing a Chart.yaml)
+    value: ${{ steps.list.outputs.charts }}
+  charts-json:
+    description: Same list as JSON array (e.g. for a job matrix)
+    value: ${{ steps.list.outputs.charts-json }}
+  yamllint-config:
+    description: Path to the shared yamllint config (used by yamllint and ct lint)
+    value: ${{ steps.yamllint.outputs.config }}
+
+runs:
+  using: composite
+  steps:
+    - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      with:
+        version: ${{ inputs.helm-version }}
+
+    # Keep only directories that contain a Chart.yaml (ignores empty or non-Helm folders)
+    - name: Determine chart directories
+      id: list
+      shell: bash
+      env:
+        CHARTS: ${{ inputs.charts }}
+      run: |
+        [ -n "$CHARTS" ] || CHARTS=$(find helm -mindepth 2 -maxdepth 2 -name Chart.yaml -printf '%h\n' | sort)
+        valid=""
+        for dir in $CHARTS; do
+          dir=${dir%/}
+          if [ -f "$dir/Chart.yaml" ]; then
+            valid="$valid $dir"
+          else
+            echo "::notice::Skipping $dir (no Chart.yaml)"
+          fi
+        done
+        echo "charts=${valid# }" >> "$GITHUB_OUTPUT"
+        echo "charts-json=$(printf '%s\n' $valid | jq -R . | jq -sc 'map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+        echo "Charts: ${valid# }"
+
+    # Shared yamllint config for yamllint and ct lint (no config file needed in the repo)
+    - name: Write yamllint config
+      id: yamllint
+      shell: bash
+      run: |
+        cfg="$RUNNER_TEMP/yamllint.yaml"
+        cat > "$cfg" <<'EOF'
+        extends: relaxed
+        ignore: |
+          helm/*/templates/
+          helm/*/charts/
+        rules:
+          line-length:
+            max: 250
+            level: warning
+        EOF
+        echo "config=$cfg" >> "$GITHUB_OUTPUT"
+
+    # Add every repository referenced in Chart.yaml dependencies
+    - name: Add dependency repositories
+      shell: bash
+      env:
+        CHARTS: ${{ steps.list.outputs.charts }}
+      run: |
+        for dir in $CHARTS; do yq '.dependencies[].repository // ""' "$dir/Chart.yaml"; done \
+          | { grep -E '^https?://' || true; } | sort -u \
+          | while read -r url; do
+              helm repo add "$(echo "$url" | sed -E 's#^https?://##; s#[^a-zA-Z0-9]+#-#g')" "$url" --force-update
+            done
+
+    # Download chart dependencies into <chart>/charts/
+    - name: Build dependencies
+      if: inputs.build-dependencies == 'true'
+      shell: bash
+      env:
+        CHARTS: ${{ steps.list.outputs.charts }}
+      run: for dir in $CHARTS; do helm dependency build "$dir"; done
+
+    # ct only reads ci/*-values.yaml: copies the example values to /ci in runner
+    - name: Prepare ct values
+      if: inputs.prepare-ct-values == 'true'
+      shell: bash
+      env:
+        CHARTS: ${{ steps.list.outputs.charts }}
+      run: |
+        for dir in $CHARTS; do
+          for f in $(find "$dir" -maxdepth 1 -name 'values-*-example.yaml' | sort); do
+            n=$(basename "$f" .yaml); n=${n#values-}; n=${n%-example}
+            mkdir -p "$dir/ci"
+            cp "$f" "$dir/ci/$n-values.yaml"
+            echo "$f -> $dir/ci/$n-values.yaml"
+          done
+        done
