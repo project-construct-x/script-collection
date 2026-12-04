@@ -32,7 +32,7 @@ jobs:
         if: github.ref != 'refs/heads/main'
         run: echo "::error::Releases are only allowed from main" && exit 1
 
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       # Determine valid chart directories ("all" = every folder in helm/ with a Chart.yaml)
       - name: Determine chart directories
@@ -62,14 +62,14 @@ jobs:
       CHART_DIR: ${{ matrix.chart }}
 
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - uses: ./.github/actions/helm-setup
         with:
           charts: ${{ matrix.chart }}
           build-dependencies: 'true'
 
-      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3.9.1
 
       # Login Helm and Cosign into GHCR (they use separate credential stores)
       - name: Login to GHCR
