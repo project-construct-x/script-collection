@@ -25,7 +25,7 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     outputs:
-      charts: ${{ steps.list.outputs.charts }}
+      charts: ${{ steps.setup.outputs.charts-json }}
     steps:
       # Abort if the workflow was started from any branch other than main
       - name: Restrict to main branch
