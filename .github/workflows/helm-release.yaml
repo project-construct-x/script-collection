@@ -81,7 +81,11 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
           echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      # Read name and version from Chart.yaml and check whether this version already exists in GHCR
+      # Read name/version and determine the release state:
+      #   missing  -> package, push and sign
+      #   unsigned -> only sign the existing version (e.g. retry after a failed signing step)
+      #   released -> skip
+      # Any unexpected registry error aborts the job instead of risking an overwrite.
       - name: Read metadata and check version
         id: meta
         run: |
@@ -89,36 +93,52 @@ jobs:
           VERSION=$(yq .version "$CHART_DIR/Chart.yaml")
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if helm show chart "oci://$REGISTRY/$NAME" --version "$VERSION" >/dev/null 2>&1; then
-            echo "::warning::$NAME:$VERSION already exists - skipped. Bump the version in Chart.yaml."
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
 
-      # Add dependency repositories, build and package
+          if out=$(helm show chart "oci://$REGISTRY/$NAME" --version "$VERSION" 2>&1); then
+            if cosign verify "$REGISTRY/$NAME:$VERSION" \
+                 --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+                 --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null 2>&1; then
+              echo "::warning::$NAME:$VERSION already released and signed - skipped. Bump the version in Chart.yaml."
+              state=released
+            else
+              echo "::warning::$NAME:$VERSION exists but has no valid signature - it will be signed."
+              state=unsigned
+            fi
+          elif grep -qiE 'not found|manifest unknown|name unknown' <<< "$out"; then
+            state=missing
+          else
+            echo "::error::Could not check whether $NAME:$VERSION exists: $out"
+            exit 1
+          fi
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
       - name: Package chart
-        if: steps.meta.outputs.exists == 'false'
+        if: steps.meta.outputs.state == 'missing'
         run: helm package "$CHART_DIR" -d dist
 
-      # Push to GHCR and capture the digest of the pushed chart
       - name: Push chart
         id: push
-        if: steps.meta.outputs.exists == 'false' && !inputs.dry_run
+        if: steps.meta.outputs.state == 'missing' && !inputs.dry_run
         run: |
           set -o pipefail
           DIGEST=$(helm push "dist/${{ steps.meta.outputs.name }}-${{ steps.meta.outputs.version }}.tgz" "oci://$REGISTRY" 2>&1 \
                    | tee /dev/stderr | awk '/Digest:/ {print $2}')
+          [ -n "$DIGEST" ] || { echo "::error::No digest returned by helm push"; exit 1; }
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      # Sign the digest and verify the signature against the identity of this workflow
+      # Sign the pushed digest, or the existing unsigned version (cosign resolves the tag to its digest)
       - name: Sign and verify
-        if: steps.push.outcome == 'success'
+        if: >-
+          !inputs.dry_run &&
+          (steps.push.outcome == 'success' || steps.meta.outputs.state == 'unsigned')
         env:
-          REF: ${{ env.REGISTRY }}/${{ steps.meta.outputs.name }}@${{ steps.push.outputs.digest }}
+          REF: >-
+            ${{ env.REGISTRY }}/${{ steps.meta.outputs.name }}${{
+              steps.push.outputs.digest && format('@{0}', steps.push.outputs.digest)
+              || format(':{0}', steps.meta.outputs.version) }}
         run: |
           cosign sign --yes "$REF"
           cosign verify "$REF" \
             --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
-          echo "${{ steps.meta.outputs.name }}:${{ steps.meta.outputs.version }} released and signed (\`${{ steps.push.outputs.digest }}\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.meta.outputs.name }}:${{ steps.meta.outputs.version }} released and signed (\`$REF\`)" >> "$GITHUB_STEP_SUMMARY"
