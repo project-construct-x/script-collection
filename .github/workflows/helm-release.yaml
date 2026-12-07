@@ -83,7 +83,7 @@ jobs:
 
       # Read name/version and determine the release state:
       #   missing  -> package, push and sign
-      #   unsigned -> only sign the existing version (e.g. retry after a failed signing step)
+      #   unsigned -> abort, an existing version without a valid signature needs a manual check
       #   released -> skip
       # Any unexpected registry error aborts the job instead of risking an overwrite.
       - name: Read metadata and check version
@@ -101,14 +101,10 @@ jobs:
               echo "::warning::$NAME:$VERSION already released and signed - skipped. Bump the version in Chart.yaml."
               state=released
             else
-              echo "::warning::$NAME:$VERSION exists but has no valid signature - it will be signed."
-              state=unsigned
+              echo "::error::$NAME:$VERSION exists in $REGISTRY but has no valid signature from this workflow. Refusing to sign an artifact of unknown origin. Check the package, then delete this version in GHCR or bump the version in Chart.yaml, and rerun."
+              exit 1
             fi
-          elif grep -qiE 'not found|manifest unknown|name unknown' <<< "$out"; then
-            state=missing
-          else
-            echo "::error::Could not check whether $NAME:$VERSION exists: $out"
-            exit 1
+
           fi
           echo "state=$state" >> "$GITHUB_OUTPUT"
 
@@ -126,16 +122,11 @@ jobs:
           [ -n "$DIGEST" ] || { echo "::error::No digest returned by helm push"; exit 1; }
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
 
-      # Sign the pushed digest, or the existing unsigned version (cosign resolves the tag to its digest)
+      # Sign and verify the digest returned by helm push
       - name: Sign and verify
-        if: >-
-          !inputs.dry_run &&
-          (steps.push.outcome == 'success' || steps.meta.outputs.state == 'unsigned')
+        if: steps.push.outcome == 'success'
         env:
-          REF: >-
-            ${{ env.REGISTRY }}/${{ steps.meta.outputs.name }}${{
-              steps.push.outputs.digest && format('@{0}', steps.push.outputs.digest)
-              || format(':{0}', steps.meta.outputs.version) }}
+          REF: ${{ env.REGISTRY }}/${{ steps.meta.outputs.name }}@${{ steps.push.outputs.digest }}
         run: |
           cosign sign --yes "$REF"
           cosign verify "$REF" \
