@@ -55,7 +55,7 @@ jobs:
             --lint-conf "${{ steps.setup.outputs.yamllint-config }}" \
             --check-version-increment=false --validate-maintainers=false
 
-      # Compare versions with the target branch and only warn if a chart was not bumped
+      # Compare versions with the target branch and only warn if a chart version was not increased
       - name: Check version bump (warning only)
         if: steps.changed.outputs.charts != ''
         run: |
@@ -69,7 +69,9 @@ jobs:
             if [ -z "$old" ]; then
               echo "::notice file=$dir/Chart.yaml::New chart $dir ($new)"
             elif [ "$old" = "$new" ]; then
-              echo "::warning file=$dir/Chart.yaml::Version of $dir not bumped ($new) - it cannot be released until the version is increased."
+              echo "::warning file=$dir/Chart.yaml::$dir changed but version is still $new - bump it before releasing."
+            elif [ "$(printf '%s\n' "$old" "$new" | sort -V | tail -n1)" != "$new" ]; then
+              echo "::warning file=$dir/Chart.yaml::$dir version $new is lower than $old on $BASE - bump it before releasing."
             else
               echo "$dir: $old -> $new"
             fi
