@@ -8,7 +8,7 @@ on:
       chart:
         description: Chart to release
         type: choice
-        options: [all, constructx-connector, issuer-wallet, single-node, wallet]
+        options: [all, constructx-connector, issuer-wallet, wallet]
         default: all
       dry_run:
         description: Dry run
