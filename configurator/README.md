@@ -277,6 +277,10 @@ where:
 - `--source` specifies either an HTTP endpoint or a file located in the `share/` directory.
 - `--content-type` optionally specifies the asset's MIME type. Short forms such as `json`, `txt`, and `png` are also supported.
 
+`edc start` creates `share/`, `uploads/`, and the configured downloads directory
+before starting Docker. Existing directories and their contents are preserved.
+The directories are created by the user running the command.
+
 Place the file in `share/` first and include `share/` in the source path when
 running the command from the project directory.
 

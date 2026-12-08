@@ -54,6 +54,8 @@ def setup(config: ConnectorConfig | None = None) -> None:
 
 def start_infrastructure(config: ConnectorConfig | None = None) -> None:
     config = config or ConnectorConfig.from_env(ENV_FILE)
+    for directory in (config.connector_stack_dir / "share", config.connector_stack_dir / "uploads", config.downloads_dir):
+        directory.mkdir(parents=True, exist_ok=True)
     prepare_vault_seeds(config)
     _start_services(config, INFRASTRUCTURE_SERVICES)
 
