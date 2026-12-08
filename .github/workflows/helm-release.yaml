@@ -1,0 +1,140 @@
+# Manually triggered release workflow for Helm charts
+# Packages the selected charts from the main branch, pushes them to GHCR and signs them with Cosign (keyless).
+name: Helm Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      chart:
+        description: Chart to release
+        type: choice
+        options: [all, constructx-connector, issuer-wallet, wallet]
+        default: all
+      dry_run:
+        description: Dry run
+        type: boolean
+        default: true
+
+concurrency:
+  group: helm-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io/project-construct-x/charts
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      charts: ${{ steps.setup.outputs.charts-json }}
+    steps:
+      # Abort if the workflow was started from any branch other than main
+      - name: Restrict to main branch
+        if: github.ref != 'refs/heads/main'
+        run: echo "::error::Releases are only allowed from main" && exit 1
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # Determine valid chart directories ("all" = every folder in helm/ with a Chart.yaml)
+      - name: Determine chart directories
+        id: setup
+        uses: ./.github/actions/helm-setup
+        with:
+          charts: ${{ (inputs.chart && inputs.chart != 'all') && format('helm/{0}', inputs.chart) || '' }}
+
+      # Fail early with a clear message instead of an empty matrix
+      - name: Check chart selection
+        if: steps.setup.outputs.charts-json == '[]'
+        run: echo "::error::No valid Helm chart found for selection '${{ inputs.chart }}'" && exit 1
+
+  release:
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment: helm-release
+    strategy:
+      fail-fast: false               # a failing chart does not cancel the others
+      matrix:
+        chart: ${{ fromJSON(needs.prepare.outputs.charts) }}
+    permissions:
+      contents: read
+      packages: write                # push package to GHCR
+      id-token: write                # OIDC token for Cosign keyless signing
+    env:
+      CHART_DIR: ${{ matrix.chart }}
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: ./.github/actions/helm-setup
+        with:
+          charts: ${{ matrix.chart }}
+          build-dependencies: 'true'
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # Login Helm and Cosign into GHCR (they use separate credential stores)
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "${{ secrets.GITHUB_TOKEN }}" | cosign login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      # Read name/version and determine the release state:
+      #   missing  -> package, push and sign
+      #   unsigned -> abort, an existing version without a valid signature needs a manual check
+      #   released -> skip
+      # Any unexpected registry error aborts the job instead of risking an overwrite.
+      - name: Read metadata and check version
+        id: meta
+        run: |
+          NAME=$(yq .name "$CHART_DIR/Chart.yaml")
+          VERSION=$(yq .version "$CHART_DIR/Chart.yaml")
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          if out=$(helm show chart "oci://$REGISTRY/$NAME" --version "$VERSION" 2>&1); then
+            if cosign verify "$REGISTRY/$NAME:$VERSION" \
+                 --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+                 --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null 2>&1; then
+              echo "::warning::$NAME:$VERSION already released and signed - skipped. Bump the version in Chart.yaml."
+              state=released
+            else
+              echo "::error::$NAME:$VERSION exists in $REGISTRY but has no valid signature from this workflow. Refusing to sign an artifact of unknown origin. Check the package, then delete this version in GHCR or bump the version in Chart.yaml, and rerun."
+              exit 1
+            fi
+          elif grep -qiE 'not found|manifest unknown|name unknown' <<< "$out"; then
+            state=missing
+          else
+            echo "::error::Could not check whether $NAME:$VERSION exists: $out"
+            exit 1
+          fi
+          [ -n "${state:-}" ] || { echo "::error::Release state for $NAME:$VERSION could not be determined"; exit 1; }
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
+      - name: Package chart
+        if: steps.meta.outputs.state == 'missing'
+        run: helm package "$CHART_DIR" -d dist
+
+      - name: Push chart
+        id: push
+        if: steps.meta.outputs.state == 'missing' && !inputs.dry_run
+        run: |
+          set -o pipefail
+          DIGEST=$(helm push "dist/${{ steps.meta.outputs.name }}-${{ steps.meta.outputs.version }}.tgz" "oci://$REGISTRY" 2>&1 \
+                   | tee /dev/stderr | awk '/Digest:/ {print $2}')
+          [ -n "$DIGEST" ] || { echo "::error::No digest returned by helm push"; exit 1; }
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+
+      # Sign and verify the digest returned by helm push
+      - name: Sign and verify
+        if: steps.push.outcome == 'success'
+        env:
+          REF: ${{ env.REGISTRY }}/${{ steps.meta.outputs.name }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign verify "$REF" \
+            --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          echo "${{ steps.meta.outputs.name }}:${{ steps.meta.outputs.version }} released and signed (\`$REF\`)" >> "$GITHUB_STEP_SUMMARY"
