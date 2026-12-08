@@ -53,8 +53,11 @@ Use `pip install -e ".[dev]"` when developing or running the tests.
 
 `edc start` pulls missing runtime images from GitHub Container Registry (GHCR),
 using the references in `docker/.docker.env`. The defaults use the Construct-X
-Control Plane and Data Plane `0.17.0-1` and Wallet `0.18.0-2`, all with
-PostgreSQL Vault.
+Control Plane, Data Plane, and Wallet `0.18.2-1`, all with PostgreSQL Vault.
+EDC 0.18.2 includes the credential verification fix for
+[CVE-2026-126086](https://gitlab.eclipse.org/security/cve-assignment/-/work_items/566).
+For an existing deployment, follow [Upgrading from 0.17](#upgrading-from-017)
+before running `edc start` with these images.
 
 Authenticate with GHCR if needed:
 
@@ -160,6 +163,73 @@ Keep these files and database backups private.
 
 For a previous HashiMock deployment, use a new stack with fresh volumes and
 participant state, or plan a separate migration of the existing secrets.
+
+### Upgrading from 0.17
+
+The upstream [0.18.2 update](https://github.com/project-construct-x/constructx-edc/pull/22)
+requires fresh PostgreSQL databases for deployments based on 0.17 or older.
+Changing only the image tags is not a supported database migration. Updating
+the library does not automatically migrate or reset a running deployment.
+
+A full reset removes assets, policies, contract definitions, negotiated
+agreements, transfer state, EDRs, SQL Vault secrets, and wallet participants,
+keys, and credentials. Files in `share/`, downloaded files, and separate
+backend services are not deleted by the reset.
+
+Before proceeding, stop new negotiations and transfers. Record the published
+assets, including their data addresses, policies, and contract definitions so
+they can be recreated. Keep a private backup of the PostgreSQL data, `.env`,
+`docker/.docker.env`, participant state, and startup key files if any of the
+old state must remain recoverable. An old database backup is for recovery
+with the old images, not for importing into 0.18.2.
+
+#### Reset a disposable local stack
+
+Use this only for the bundled Compose deployment when all of its database
+state may be discarded. Run from `configurator/` in the same Python
+environment as before:
+
+1. Stop the old stack without removing its data: `edc stop`.
+2. Update the checkout and installed library:
+
+   ```sh
+   git pull --ff-only origin main
+   python -m pip install -e .
+   ```
+
+   If Git reports local changes or diverging branches, stop and resolve them
+   without discarding the deployment configuration. Keep the existing
+   `.env`, domain, DID, participant context, and deployment secrets.
+   If `docker/.docker.env` has local changes, preserve its port settings
+   and update all three image references to `0.18.2-1` as shown below.
+3. Pull the replacement images before removing any data:
+
+   ```sh
+   docker pull ghcr.io/project-construct-x/wallet-sql-vault:0.18.2-1
+   docker pull ghcr.io/project-construct-x/con-x-controlplane-postgresql-vault:0.18.2-1
+   docker pull ghcr.io/project-construct-x/con-x-dataplane-postgresql-vault:0.18.2-1
+   ```
+
+4. Run `edc stop --remove` and confirm the deletion. This deletes **all**
+   databases and local bootstrap state in this stack, including the wallet.
+5. Run `edc start`. It recreates the local participant and requests a new
+   membership credential. It does not register holders or change
+   attestations at the issuer. The existing issuer registration can remain
+   if the DID and membership permissions are unchanged.
+6. Republish the assets and restore their intended policies and contract
+   definitions. Check `edc status`, then test a catalog request and a new
+   end-to-end transfer with another participant.
+
+Old EDRs and agreements are not restored by republishing assets; consumers
+must negotiate new contracts. Keep source files and backend service URLs
+unchanged where possible. If a data address uses a Vault secret alias, restore
+the corresponding secret as well.
+
+For a deployment whose identity or history must be retained, do not use
+`edc stop --remove`. Plan a separate migration with isolated new databases
+and an explicit wallet and secret migration. Kubernetes deployments must be
+upgraded through their Helm/ArgoCD configuration; local CLI lifecycle
+commands do not upgrade a remote connector.
 
 #### Startup
 
