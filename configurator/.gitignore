@@ -1,7 +1,7 @@
 **/.idea
 .venv
 backups
-**/downloads
+**/downloads/*
 __pycache__/
 *.py[cod]
 *.egg-info/
@@ -13,7 +13,9 @@ __pycache__/
 .state/
 build/
 dist/
-downloads/
-uploads/
-share
+!/downloads/.gitkeep
+/uploads/*
+!/uploads/.gitkeep
+/share/*
+!/share/materialdaten.json
 .letsencrypt

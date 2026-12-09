@@ -63,7 +63,7 @@ def select_file(file_path: str | None) -> Path:
         raise ValueError(f"uploads directory does not exist: {uploads_directory}")
 
     files = sorted(
-        (path for path in uploads_directory.iterdir() if path.is_file()),
+        (path for path in uploads_directory.iterdir() if path.is_file() and path.name != ".gitkeep"),
         key=lambda path: path.name.lower(),
     )
     if not files:
