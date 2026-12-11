@@ -1,0 +1,11 @@
+info:
+  name: Participant Context
+  type: folder
+  seq: 1
+
+request:
+  headers:
+    - name: x-api-key
+      value: "{{API_KEY_ADMIN}}"
+      description: The superuser's API access key for creating the initial tenant/participant context
+  auth: inherit

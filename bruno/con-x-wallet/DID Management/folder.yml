@@ -1,0 +1,7 @@
+info:
+  name: DID Management
+  type: folder
+  seq: 3
+
+request:
+  auth: inherit

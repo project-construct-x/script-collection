@@ -1,0 +1,22 @@
+info:
+  name: Service Endpoint Management
+  type: folder
+  seq: 2
+
+request:
+  headers:
+    - name: x-api-key
+      value: "{{_API_KEY_PARTICIPANT_CONTEXT}}"
+      description: The access key for accessing the wallet management API
+  auth: inherit
+  variables:
+    - name: _DID_BASE64
+      value: ""
+      description: The Base64-encoded DID
+  scripts:
+    - type: before-request
+      code: |-
+        const btoa = require("btoa");
+        const did = bru.getEnvVar("DID");
+        const did_b64 = btoa(did);
+        bru.setVar("_DID_BASE64", did_b64);

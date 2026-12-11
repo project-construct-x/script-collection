@@ -1,0 +1,114 @@
+info:
+  name: Get all Participant Contexts
+  type: http
+  seq: 1
+  tags:
+    - Participant Context
+
+http:
+  method: GET
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/participants"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: The list of ParticipantContexts.
+    request:
+      url: "{{baseUrl}}/v1beta/participants"
+      method: GET
+      params:
+        - name: offset
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "apiTokenAlias": "",
+              "createdAt": 0,
+              "did": "",
+              "id": "",
+              "lastModified": 0,
+              "participantContextId": "",
+              "properties": {},
+              "scopes": [],
+              "state": 0
+            }
+          ]
+  - name: 400 Response
+    description: The query was malformed or was not understood by the server.
+    request:
+      url: "{{baseUrl}}/v1beta/participants"
+      method: GET
+      params:
+        - name: offset
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 401 Response
+    description: The request could not be completed, because either the authentication was missing or was not valid.
+    request:
+      url: "{{baseUrl}}/v1beta/participants"
+      method: GET
+      params:
+        - name: offset
+          value: "0"
+          type: query
+        - name: limit
+          value: "50"
+          type: query
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+
+docs: Get all DID documents across all Participant Contexts. Requires elevated access.

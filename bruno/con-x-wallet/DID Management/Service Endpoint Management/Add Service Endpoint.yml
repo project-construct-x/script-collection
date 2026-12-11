@@ -1,0 +1,28 @@
+info:
+  name: Add Service Endpoint
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/dids/{{_DID_BASE64}}/endpoints?autoPublish=true"
+  params:
+    - name: autoPublish
+      value: "true"
+      type: query
+  body:
+    type: json
+    data: |-
+      {
+        "id": "testID1234",
+        "serviceEndpoint": "https://example.org",
+        "type": "testID1234"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

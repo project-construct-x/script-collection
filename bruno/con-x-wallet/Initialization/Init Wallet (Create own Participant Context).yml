@@ -1,0 +1,60 @@
+info:
+  name: Init Wallet (Create own Participant Context)
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/participants"
+  headers:
+    - name: x-api-key
+      value: "{{API_KEY_ADMIN}}"
+      description: The superuser's API access key for creating the initial tenant/participant context
+  body:
+    type: json
+    data: |-
+      {
+        "roles": [],
+        "serviceEndpoints": [
+          {
+            "id": "IssuerService",
+            "type": "IssuerService",
+            "serviceEndpoint": "https://{{DOMAIN}}/api/issuance/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}"
+          },
+          {
+            "id": "WalletService",
+            "type": "CredentialService",
+            "serviceEndpoint": "https://{{DOMAIN}}/api/credentials/v1/participants/{{PARTICIPANT_CONTEXT}}"
+          }
+        ],
+        "active": true,
+        "participantContextId": "{{PARTICIPANT_CONTEXT}}",
+        "did": "{{DID}}",
+        "key": {
+          "keyId": "{{DID}}#key-1",
+          "privateKeyAlias": "{{DID}}-alias",
+          "keyGeneratorParams": {
+            "algorithm": "EdDSA",
+            "curve": "Ed25519"
+          }
+        }
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() == 200) {
+          const apiKey = res.getBody().apiKey.trim();
+          if (apiKey) {
+            bru.setEnvVar("_API_KEY_PARTICIPANT_CONTEXT", apiKey);
+          }
+        }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

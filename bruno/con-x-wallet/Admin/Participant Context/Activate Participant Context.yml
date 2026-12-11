@@ -1,0 +1,304 @@
+info:
+  name: Activate Participant Context
+  type: http
+  seq: 6
+  tags:
+    - Participant Context
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/:participantContextId/state"
+  params:
+    - name: isActive
+      value: ""
+      type: query
+      disabled: true
+    - name: participantContextId
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "active": false,
+        "additionalProperties": {},
+        "apiKeyAlias": "",
+        "did": "",
+        "keys": [
+          {
+            "active": false,
+            "keyGeneratorParams": {},
+            "keyId": "",
+            "privateKeyAlias": "",
+            "publicKeyJwk": {},
+            "publicKeyPem": "",
+            "resourceId": "",
+            "type": "",
+            "usage": [
+              "sign_credentials"
+            ]
+          }
+        ],
+        "participantContextId": "",
+        "scopes": [],
+        "serviceEndpoints": [
+          {
+            "id": "",
+            "serviceEndpoint": "",
+            "type": ""
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: The ParticipantContext was activated/deactivated successfully
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/state"
+      method: POST
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+        - name: isActive
+          value: ""
+          type: query
+          disabled: true
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 400 Response
+    description: Request body was malformed, or the request could not be processed
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/state"
+      method: POST
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+        - name: isActive
+          value: ""
+          type: query
+          disabled: true
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 401 Response
+    description: The request could not be completed, because either the authentication was missing or was not valid.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/state"
+      method: POST
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+        - name: isActive
+          value: ""
+          type: query
+          disabled: true
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 404 Response
+    description: A ParticipantContext with the given ID does not exist.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/state"
+      method: POST
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+        - name: isActive
+          value: ""
+          type: query
+          disabled: true
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+
+docs: Activates a ParticipantContext. This operation is idempotent, i.e. activating an already active ParticipantContext is a NOOP.

@@ -1,0 +1,134 @@
+info:
+  name: Get Participant Contexts by ID
+  type: http
+  seq: 2
+  tags:
+    - Participant Context
+
+http:
+  method: GET
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/participants?participantContextId =main"
+  params:
+    - name: "participantContextId "
+      value: main
+      type: query
+      description: The ID of the Participant Context
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 200 Response
+    description: The list of ParticipantContexts.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: GET
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "apiTokenAlias": "",
+            "createdAt": 0,
+            "did": "",
+            "id": "",
+            "lastModified": 0,
+            "participantContextId": "",
+            "properties": {},
+            "scopes": [],
+            "state": 0
+          }
+  - name: 400 Response
+    description: Request body was malformed, or the request could not be processed
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: GET
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 401 Response
+    description: The request could not be completed, because either the authentication was missing or was not valid.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: GET
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 404 Response
+    description: A ParticipantContext with the given ID does not exist.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: GET
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+
+docs: Gets ParticipantContexts by ID.

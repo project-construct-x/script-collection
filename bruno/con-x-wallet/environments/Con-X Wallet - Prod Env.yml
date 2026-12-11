@@ -1,0 +1,37 @@
+name: Con-X Wallet - Prod Env
+variables:
+  - name: MGMT_API_VERSION
+    value: v1beta
+    description: The version of the Issuer Service's Management API
+  - name: PARTICIPANT_CONTEXT
+    value: main
+    description: The tenant name (aka. participant context) used by your organization for requesting and storing crendentials
+  - name: DEFAULT_CRED_FORMAT
+    value: VC1_0_JWT
+    description: The default format for issued credentials
+  - name: CON-X_ISSUER_DID
+    value: did:web:issuer.prod.construct-x.net
+    description: The DID of the Construct-X Issuer (deployed in the Construction-X Production Environment)
+  - name: CON-X_MEMBERSHIP_CRED_TYPE
+    value: https://w3id.org/constructx/credentials/v0.1/MembershipCredential
+    description: The type of the Construct-X Membership Credential
+  - name: CON-X_MEMBERSHIP_CRED_FORMAT
+    value: VC1_0_JWT
+    description: The format of the Construct-X Membership Credential
+  - name: CON-X_MEMBERSHIP_CRED_DEF_ID
+    value: Con-X-Membership-v0.1
+  - secret: true
+    name: API_KEY_ADMIN
+    description: The superuser API key
+  - secret: true
+    name: DOMAIN
+    description: Your (sub-)domain linked to your Wallet/Issuer Service bundle
+  - secret: true
+    name: DID
+    description: Your did:web
+  - secret: true
+    name: MGMT_API_BASE_URL
+    description: The Base URL of your Wallet/Issuer Service bundle
+  - secret: true
+    name: _API_KEY_PARTICIPANT_CONTEXT
+    description: The access key created after tenant registration

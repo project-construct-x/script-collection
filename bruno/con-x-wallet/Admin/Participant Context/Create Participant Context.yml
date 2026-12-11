@@ -1,0 +1,272 @@
+info:
+  name: Create Participant Context
+  type: http
+  seq: 3
+  tags:
+    - Participant Context
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/v1beta/participants"
+  body:
+    type: json
+    data: |-
+      {
+        "active": false,
+        "additionalProperties": {},
+        "apiKeyAlias": "",
+        "did": "",
+        "keys": [
+          {
+            "active": false,
+            "keyGeneratorParams": {},
+            "keyId": "",
+            "privateKeyAlias": "",
+            "publicKeyJwk": {},
+            "publicKeyPem": "",
+            "resourceId": "",
+            "type": "",
+            "usage": [
+              "sign_credentials"
+            ]
+          }
+        ],
+        "participantContextId": "",
+        "scopes": [],
+        "serviceEndpoints": [
+          {
+            "id": "",
+            "serviceEndpoint": "",
+            "type": ""
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 201 Response
+    description: The ParticipantContext was created successfully, its API token is returned in the response body.
+    request:
+      url: "{{baseUrl}}/v1beta/participants"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 201
+      statusText: Created
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          {
+            "apiKey": "",
+            "clientId": "",
+            "clientSecret": ""
+          }
+  - name: 400 Response
+    description: Request body was malformed, or the request could not be processed
+    request:
+      url: "{{baseUrl}}/v1beta/participants"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 401 Response
+    description: The request could not be completed, because either the authentication was missing or was not valid.
+    request:
+      url: "{{baseUrl}}/v1beta/participants"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 409 Response
+    description: Can't create the ParticipantContext, because a object with the same ID already exists
+    request:
+      url: "{{baseUrl}}/v1beta/participants"
+      method: POST
+      body:
+        type: json
+        data: |-
+          {
+            "active": false,
+            "additionalProperties": {},
+            "apiKeyAlias": "",
+            "did": "",
+            "keys": [
+              {
+                "active": false,
+                "keyGeneratorParams": {},
+                "keyId": "",
+                "privateKeyAlias": "",
+                "publicKeyJwk": {},
+                "publicKeyPem": "",
+                "resourceId": "",
+                "type": "",
+                "usage": [
+                  "sign_credentials"
+                ]
+              }
+            ],
+            "participantContextId": "",
+            "scopes": [],
+            "serviceEndpoints": [
+              {
+                "id": "",
+                "serviceEndpoint": "",
+                "type": ""
+              }
+            ]
+          }
+    response:
+      status: 409
+      statusText: Conflict
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+
+docs: Creates a new ParticipantContext object.

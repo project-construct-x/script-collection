@@ -1,0 +1,23 @@
+info:
+  name: Delete Service Endpoint
+  type: http
+  seq: 2
+
+http:
+  method: DELETE
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/dids/{{_DID_BASE64}}/endpoints?serviceId=testID1234&autoPublish=true"
+  params:
+    - name: serviceId
+      value: testID1234
+      type: query
+    - name: autoPublish
+      value: "true"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

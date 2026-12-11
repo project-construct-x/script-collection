@@ -1,0 +1,120 @@
+info:
+  name: Delete Participant Context
+  type: http
+  seq: 4
+  tags:
+    - Participant Context
+
+http:
+  method: DELETE
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/participants/:participantContextI"
+  params:
+    - name: participantContextI
+      value: ""
+      type: path
+      description: The ID of the Participant Context
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: The ParticipantContext was deleted successfully
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: DELETE
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 400 Response
+    description: Request body was malformed, or the request could not be processed
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: DELETE
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 401 Response
+    description: The request could not be completed, because either the authentication was missing or was not valid.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: DELETE
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 404 Response
+    description: A ParticipantContext with the given ID does not exist.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId"
+      method: DELETE
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+
+docs: Delete a ParticipantContext.

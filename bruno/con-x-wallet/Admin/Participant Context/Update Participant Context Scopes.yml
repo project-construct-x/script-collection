@@ -1,0 +1,149 @@
+info:
+  name: Update Participant Context Scopes
+  type: http
+  seq: 5
+  tags:
+    - Participant Context
+
+http:
+  method: PUT
+  url: "{{MGMT_API_BASE_URL}}/api/identity/{{MGMT_API_VERSION}}/participants/:participantContextId/scopes"
+  params:
+    - name: participantContextId
+      value: ""
+      type: path
+  body:
+    type: json
+    data: |-
+      [
+        ""
+      ]
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
+
+examples:
+  - name: 204 Response
+    description: The ParticipantContext was updated successfully
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/scopes"
+      method: PUT
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          [
+            ""
+          ]
+    response:
+      status: 204
+      statusText: No Content
+      body:
+        type: text
+        data: ""
+  - name: 400 Response
+    description: Request body was malformed, or the request could not be processed
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/scopes"
+      method: PUT
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          [
+            ""
+          ]
+    response:
+      status: 400
+      statusText: Bad Request
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 401 Response
+    description: The request could not be completed, because either the authentication was missing or was not valid.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/scopes"
+      method: PUT
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          [
+            ""
+          ]
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+  - name: 404 Response
+    description: A ParticipantContext with the given ID does not exist.
+    request:
+      url: "{{baseUrl}}/v1beta/participants/:participantContextId/scopes"
+      method: PUT
+      params:
+        - name: participantContextId
+          value: ""
+          type: path
+      body:
+        type: json
+        data: |-
+          [
+            ""
+          ]
+    response:
+      status: 404
+      statusText: Not Found
+      headers:
+        - name: Content-Type
+          value: application/json
+      body:
+        type: json
+        data: |-
+          [
+            {
+              "invalidValue": {},
+              "message": "",
+              "path": "",
+              "type": ""
+            }
+          ]
+
+docs: Updates a ParticipantContext's scopes. Note that this is an absolute update, that means all scopes that the Participant should have must be submitted in the body. Requires elevated privileges.
