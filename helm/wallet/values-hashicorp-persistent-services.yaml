@@ -22,8 +22,11 @@
 # Mode: hashicorp-persistent (persistent HashiCorp Vault, auto-initialised)
 #################################################################################
 
-fullnameOverride: "user-wallet"
-nameOverride: "user-wallet"
+# Blanked (not omitted) so they override the chart defaults ("wallet"): with both empty, resource names
+# derive from the release (ArgoCD application) name. The Vault keys Secret, the Vault deployment token
+# and the ingress TLS Secret all derive from it too.
+fullnameOverride: ""
+nameOverride: ""
 
 install:
   postgresql: true
@@ -41,7 +44,9 @@ vaultInit:
     alias: "wallet-aes-key-alias"
   autoInit:
     enabled: true
-    keysSecretName: "wallet-vault-keys"
+    # Blanked so it overrides the chart default ("wallet-vault-keys"): empty -> derived as
+    # <release-name>-vault-keys, unique per instance. (Pin a shared name only for a shared Vault.)
+    keysSecretName: ""
     # -- Vault auto-unseal
     unsealer:
       enabled: true
@@ -51,6 +56,9 @@ vaultInit:
 wallet:
   image:
     repository: "ghcr.io/project-construct-x/wallet"
+  # -- Base domain for derived ingress hosts. Each ingress without an explicit hostname is published at
+  # <release-name>.<domain>, so instances sharing this file differ only by their ArgoCD app name.
+  domain: "services.construct-x.net"
   superuser:
     createSecret: true
     id: cx-user
@@ -59,12 +67,12 @@ wallet:
   # -- Public ingress
   ingresses:
     - enabled: true
-      hostname: "user-wallet.services.construct-x.net"
+      # hostname omitted: derived as <release-name>.<wallet.domain>.
       className: "nginx"
       endpoints: [credentials, did, sts]
       tls:
         enabled: true
-        secretName: "user-wallet-tls"
+        # secretName omitted: derived as <release-name>-<index>-tls.
       certManager:
         clusterIssuer: "letsencrypt-serv"
 

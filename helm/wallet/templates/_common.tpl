@@ -96,12 +96,15 @@ global.vault.autoInit.enabled -> vaultInit.autoInit.enabled
 
 {{/*
 Defines the name of the Secret holding unseal key and root token.
-Must be identical for all charts sharing one Vault.
-global.vault.autoInit.keysSecretName -> vaultInit.autoInit.keysSecretName
+Defaults to <fullname>-vault-keys (derived from the release name), so each instance gets a unique
+Secret without configuration. Charts that SHARE one Vault must pin a common name explicitly via
+global.vault.autoInit.keysSecretName (or vaultInit.autoInit.keysSecretName), which still wins.
+global.vault.autoInit.keysSecretName -> vaultInit.autoInit.keysSecretName -> <fullname>-vault-keys
 */}}
 {{- define "wallet.vault.autoInit.keysSecretName" -}}
 {{- $global := .Values.global | default dict -}}
-{{- dig "vault" "autoInit" "keysSecretName" (.Values.vaultInit.autoInit.keysSecretName | default "") $global -}}
+{{- $default := printf "%s-vault-keys" (include "wallet.fullname" .) -}}
+{{- dig "vault" "autoInit" "keysSecretName" (.Values.vaultInit.autoInit.keysSecretName | default $default) $global -}}
 {{- end -}}
 
 {{/*

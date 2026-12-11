@@ -134,13 +134,26 @@ It always equals the name of the service (<fullname>), therefore it is not confi
 
 {{/*
 Defines the host of an ingress entry.
-wallet.ingresses[].hostname -> global.wallet.hostname
-A local value wins, so every entry can carry its own host. Entries without hostname use the global value.
+An explicit hostname wins; otherwise the host is derived as <fullname>.<domain>, where <fullname> is
+derived from the release name and <domain> is configured in values. This lets multiple instances share
+one values file and differ only by release (ArgoCD app) name.
+Precedence:
+  ingresses[].hostname -> global.wallet.hostname               (explicit full host)
+  -> <fullname>.(ingresses[].domain -> global.wallet.domain -> wallet.domain)   (derived host)
 Usage inside range: {{ include "wallet.ingress.host" (dict "context" $ "item" .) }}
 */}}
 {{- define "wallet.ingress.host" -}}
 {{- $global := .context.Values.global | default dict -}}
-{{- .item.hostname | default (dig (include "wallet.globalKey" .context) "hostname" "" $global) -}}
+{{- $globalKey := include "wallet.globalKey" .context -}}
+{{- $hostname := .item.hostname | default (dig $globalKey "hostname" "" $global) -}}
+{{- if $hostname -}}
+{{- $hostname -}}
+{{- else -}}
+{{- $domain := .item.domain | default (dig $globalKey "domain" (.context.Values.wallet.domain | default "") $global) -}}
+{{- if $domain -}}
+{{- printf "%s.%s" (include "wallet.fullname" .context) $domain -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 
 {{/*
