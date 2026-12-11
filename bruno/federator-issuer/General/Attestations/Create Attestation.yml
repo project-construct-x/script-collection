@@ -1,0 +1,27 @@
+info:
+  name: Create Attestation
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/attestations"
+  body:
+    type: json
+    data: |-
+      {
+        "attestationType": "dev",
+        "id": "ENTER_ATTESTATION_ID",
+        "configuration": {
+          "default": {
+          },
+          "blackList": []
+        }
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

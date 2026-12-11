@@ -1,0 +1,7 @@
+info:
+  name: Con-X-Membership-v0.1
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit

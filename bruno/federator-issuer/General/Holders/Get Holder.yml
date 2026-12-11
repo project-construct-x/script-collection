@@ -1,0 +1,20 @@
+info:
+  name: Get Holder
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{MGMT_API_BASE_URL}}/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/holders/:holderId"
+  params:
+    - name: holderId
+      value: did:web:bundle-test.planen-bauen40.de
+      type: path
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

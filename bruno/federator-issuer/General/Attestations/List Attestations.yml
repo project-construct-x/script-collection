@@ -1,0 +1,26 @@
+info:
+  name: List Attestations
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/attestations/query"
+  body:
+    type: json
+    data: |-
+      {
+        "filterExpression": [],
+        "limit": 100,
+        "offset": 0,
+        "sortField": "id",
+        "sortOrder": "ASC"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

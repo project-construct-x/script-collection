@@ -1,0 +1,38 @@
+info:
+  name: Update Membership (Create Member Attestation)
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/attestations"
+  body:
+    type: json
+    data: |-
+      {
+        "attestationType": "dev",
+        "id": "{{CREDENTIAL_VERSION}}-{{MEMBER_DID}}",
+        "configuration": {
+          "{{MEMBER_DID}}": {
+            "workpackages": [
+             {{MEMBER_WPS}}
+            ],
+            "memberType": "{{MEMBER_TYPE}}"
+          },
+          "blackList": []
+        }
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status == 201)
+          bru.setVar("_newMemberAttestationId",req.body.id);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

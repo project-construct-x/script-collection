@@ -1,0 +1,16 @@
+info:
+  name: optional - Delete Member (Holder)
+  type: http
+  seq: 4
+
+http:
+  method: DELETE
+  url: "{{MGMT_API_BASE_URL}}/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/holders/{{MEMBER_DID}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

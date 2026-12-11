@@ -1,0 +1,24 @@
+info:
+  name: Manage Construct-X Members
+  type: folder
+  seq: 3
+
+request:
+  headers:
+    - name: x-api-key
+      value: "{{API_KEY_ADMIN}}"
+      description: The API access key created for the Issuer during the Initialize Step
+  auth: inherit
+  variables:
+    - name: MEMBER_DID
+      value: did:web:edc2.lab.embeteco.com:edc2
+      description: The DID of the new member
+    - name: MEMBER_TYPE
+      value: consortium
+      description: One of [consortium, associated, extern]
+    - name: MEMBER_WPS
+      value: 3,4,5,6
+      description: Comma-separated list of workpackages of the member
+    - name: CREDENTIAL_VERSION
+      value: Con-X-Membership-v0.1
+      description: The Membership Credential Version

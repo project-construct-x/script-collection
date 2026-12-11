@@ -1,0 +1,24 @@
+info:
+  name: Create Member (Holder)
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{MGMT_API_BASE_URL}}/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/holders"
+  body:
+    type: json
+    data: |-
+      {
+        "holderId" : "{{MEMBER_DID}}", 
+        "did" : "{{MEMBER_DID}}", 
+        "name" : "{{MEMBER_DID}}"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

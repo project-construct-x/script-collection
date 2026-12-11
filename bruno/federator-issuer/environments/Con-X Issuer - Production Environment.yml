@@ -1,0 +1,29 @@
+name: Con-X Issuer - Production Environment
+variables:
+  - name: DOMAIN
+    value: issuer.prod.construct-x.net
+    description: The domain the Issuer Service is running on
+  - name: PARTICIPANT_CONTEXT
+    value: con-x-issuer-prod
+    description: The name of the participant context used by the Issuer Service
+  - name: DID
+    value: did:web:issuer.prod.construct-x.net
+    description: The DID of the Issuer Service
+  - name: MGMT_API_VERSION
+    value: v1beta
+    description: The version of the Issuer Service's Management API
+  - name: MGMT_API_BASE_URL
+    value: http://localhost:15154/api/issuer
+    description: The Base URL of the Issuer Service's Management API
+  - name: MGMT_API_IDENTITY_BASE_URL
+    value: http://localhost:15153/api/identity
+    description: The default Identity API from the issuer to manage issuer identity
+  - name: DEFAULT_CRED_FORMAT
+    value: VC1_0_JWT
+    description: The default format for issued credentials
+  - secret: true
+    name: API_KEY_ADMIN
+    description: The API access key of the superuser/admin account
+  - secret: true
+    name: _API_KEY_PARTICIPANT_CONTEXT
+    description: ""

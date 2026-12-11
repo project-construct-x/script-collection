@@ -1,0 +1,11 @@
+info:
+  name: Con-X-Membership-v0.0
+  type: folder
+  seq: 1
+
+request:
+  headers:
+    - name: x-api-key
+      value: "{{_API_KEY_PARTICIPANT_CONTEXT}}"
+      disabled: true
+  auth: inherit

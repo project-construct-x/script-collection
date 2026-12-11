@@ -1,0 +1,11 @@
+info:
+  name: Credential Configuration
+  type: folder
+  seq: 2
+
+request:
+  headers:
+    - name: x-api-key
+      value: "{{API_KEY_ADMIN}}"
+      description: The API access key created for the Issuer during the Initialize Step
+  auth: inherit

@@ -1,0 +1,16 @@
+info:
+  name: Delete Attestation
+  type: http
+  seq: 1
+
+http:
+  method: DELETE
+  url: "{{MGMT_API_BASE_URL}}/{{MGMT_API_VERSION}}/participants/{{PARTICIPANT_CONTEXT}}/attestations/{{CREDENTIAL_VERSION}}-{{MEMBER_DID}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
