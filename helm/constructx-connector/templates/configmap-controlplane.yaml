@@ -134,4 +134,4 @@ data:
   ###########
   # Catalog #
   ###########
-  EDC.CATALOG.CACHE.EXECUTION.ENABLED: {{ .Values.controlplane.catalog.cacheExecution.enabled | quote }}
+  EDC_CATALOG_CACHE_EXECUTION_ENABLED: {{ .Values.controlplane.catalog.cacheExecution.enabled | quote }}
